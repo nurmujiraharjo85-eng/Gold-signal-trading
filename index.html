@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Signal Bot Chat — Trading Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0e1621;
+      --header: #17212b;
+      --incoming: #182533;
+      --outgoing: #2b5278;
+      --panel: #17212b;
+      --border: #243447;
+      --text: #f5f9fc;
+      --muted: #8fa4b8;
+      --accent: #64b5f6;
+      --buy: #4ade80;
+      --sell: #f87171;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .bot-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--header);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .bot-identity {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .bot-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1rem;
+      color: #07111a;
+      flex-shrink: 0;
+    }
+    .bot-name { font-weight: 700; font-size: 0.96rem; }
+    .bot-sub { font-size: 0.74rem; color: var(--buy); }
+    .pill-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      font-size: 0.7rem;
+      background: rgba(100, 181, 246, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(100, 181, 246, 0.28);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .chat-feed {
+      flex: 1;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 820px;
+      width: 100%;
+      margin: 0 auto 16px auto;
+    }
+    .bubble-in {
+      align-self: flex-start;
+      max-width: 96%;
+      width: 100%;
+      background: var(--incoming);
+      border: 1px solid var(--border);
+      border-radius: 14px 14px 14px 4px;
+      padding: 12px;
+    }
+    .bubble-out {
+      align-self: flex-end;
+      max-width: 92%;
+      background: var(--outgoing);
+      border: 1px solid rgba(125, 185, 232, 0.28);
+      border-radius: 14px 14px 4px 14px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      white-space: pre-wrap;
+    }
+    .bubble-time {
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 6px;
+      text-align: right;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    label {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    input, select, textarea, button {
+      width: 100%;
+      background: #0e1621;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 0.86rem;
+    }
+    canvas {
+      width: 100%;
+      height: 210px;
+      display: block;
+      background: #0b111a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 8px;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .metric {
+      background: #0e1621;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 8px;
+    }
+    .metric small { display: block; font-size: 0.68rem; color: var(--muted); }
+    .metric strong { font-size: 0.9rem; }
+    .buy { color: var(--buy); }
+    .sell { color: var(--sell); }
+    .lot-val { color: var(--accent); }
+
+    .quick-cmds {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-top: 8px;
+    }
+    .cmd-chip {
+      width: auto;
+      white-space: nowrap;
+      font-size: 0.75rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #101b29;
+      border: 1px solid #2b425c;
+      color: var(--accent);
+      cursor: pointer;
+    }
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 7px;
+      margin-top: 10px;
+    }
+    .btn-primary { background: #0284c7; border: none; font-weight: 700; cursor: pointer; }
+    .btn-success { background: #15803d; border: none; font-weight: 700; cursor: pointer; }
+    .btn-secondary { background: #1e2d3d; border: 1px solid #32485e; font-weight: 600; cursor: pointer; }
+    .status-line {
+      margin-top: 8px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      white-space: pre-wrap;
+    }
+    .history-box {
+      display: grid;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .history-row {
+      background: #0e1621;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 0.78rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .history-row button {
+      width: auto;
+      padding: 4px 8px;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="bot-header">
+    <div class="bot-identity">
+      <div class="bot-avatar">SB</div>
+      <div>
+        <div class="bot-name">Signal Scalper Bot</div>
+        <div class="bot-sub" id="tgModeText">Mode Chat App • Siap Kirim Sinyal</div>
+      </div>
+    </div>
+    <div class="pill-group">
+      <span class="pill">EMA 9/21</span>
+      <span class="pill" id="rsiTag">RSI 7: --</span>
+      <span class="pill" id="volTag">Vol 88: --</span>
+    </div>
+  </div>
+
+  <div class="chat-feed" id="chatFeed">
+    <div class="bubble-in">
+      <div><strong>Bot siap membantu!</strong> Atur parameter sinyal di bawah, cek chart & ukuran lot, lalu kirim langsung ke chat Telegram atau simpan ke riwayat.</div>
+
+      <div class="quick-cmds">
+        <button class="cmd-chip" type="button" onclick="setPreset('XAUUSD','BUY',3792.54,3.0,0.5)">/sinyal XAUUSD BUY</button>
+        <button class="cmd-chip" type="button" onclick="setPreset('XAUUSD','SELL',3792.54,3.0,0.5)">/sinyal XAUUSD SELL</button>
+        <button class="cmd-chip" type="button" onclick="ambilHargaLive()">/harga USDT</button>
+        <button class="cmd-chip" type="button" onclick="kirimBubbleRingkasan()">/lot kalkulasi</button>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label>Pair</label>
+          <input id="pair" value="XAUUSD" />
+        </div>
+        <div>
+          <label>Arah</label>
+          <select id="arah">
+            <option value="BUY">BUY</option>
+            <option value="SELL">SELL</option>
+          </select>
+        </div>
+        <div>
+          <label>Entry / Live</label>
+          <input id="entry" type="number" step="any" value="3792.54" />
+        </div>
+        <div>
+          <label>Jarak SL (ATR/Poin)</label>
+          <input id="jarakSl" type="number" step="any" value="3.0" />
+        </div>
+        <div>
+          <label>Spread</label>
+          <input id="spread" type="number" step="any" value="0.5" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label>Modal ($)</label>
+          <input id="modal" type="number" step="any" value="1000" />
+        </div>
+        <div>
+          <label>Risiko (%)</label>
+          <input id="risikoPct" type="number" step="any" value="1" />
+        </div>
+        <div>
+          <label>Nilai / Lot</label>
+          <input id="nilaiPerLot" type="number" step="any" value="100" />
+        </div>
+      </div>
+
+      <canvas id="chart" width="760" height="210"></canvas>
+
+      <div class="metrics">
+        <div class="metric"><small>Entry</small><strong id="mEntry">3792.54</strong></div>
+        <div class="metric"><small>SL (+ Spread)</small><strong id="mSl" class="sell">3789.04</strong></div>
+        <div class="metric"><small>Lot ($<span id="mRisk">10.00</span>)</small><strong id="mLot" class="lot-val">0.03</strong></div>
+        <div class="metric"><small>TP1 (1:1)</small><strong id="mTp1" class="buy">3795.54</strong></div>
+        <div class="metric"><small>TP2 (1:2)</small><strong id="mTp2" class="buy">3798.54</strong></div>
+        <div class="metric"><small>TP3 (1:3)</small><strong id="mTp3" class="buy">3801.54</strong></div>
+      </div>
+
+      <div style="margin-top:8px;">
+        <label>Catatan Analisa (EMA 9/21, RSI 7, ATR 12, Vol 88, Supply/Demand)</label>
+        <textarea id="catatan" rows="2">EMA 9 & EMA 21 | RSI 7 | ATR 12 | Vol 88 | Zona Supply/Demand</textarea>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label>Bot Token (opsional di browser)</label>
+          <input id="botToken" type="password" placeholder="Token dari @BotFather" />
+        </div>
+        <div>
+          <label>Chat ID (opsional di browser)</label>
+          <input id="chatId" placeholder="8594873058" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-secondary" type="button" onclick="ambilHargaLive()">Harga Live</button>
+        <button class="btn-secondary" type="button" onclick="salinPesan()">Salin Sinyal</button>
+        <button class="btn-success" type="button" onclick="simpanRiwayat()">Simpan</button>
+        <button class="btn-primary" type="button" onclick="kirimKeBotAtauTelegram()">Kirim ke Chat</button>
+      </div>
+
+      <div id="status" class="status-line">Siap menghitung SL (termasuk spread), TP1–TP3, dan ukuran lot.</div>
+      <div class="bubble-time" id="nowClock">Siap</div>
+    </div>
+
+    <div class="bubble-in">
+      <div><strong>Riwayat Sinyal (<span id="histCount">0</span>)</strong></div>
+      <div id="histList" class="history-box"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "tg_chat_signal_history_v1";
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      document.getElementById("tgModeText").textContent = "Telegram Mini App Terhubung";
+    }
+
+    const els = {
+      pair: document.getElementById("pair"),
+      arah: document.getElementById("arah"),
+      entry: document.getElementById("entry"),
+      jarakSl: document.getElementById("jarakSl"),
+      spread: document.getElementById("spread"),
+      modal: document.getElementById("modal"),
+      risikoPct: document.getElementById("risikoPct"),
+      nilaiPerLot: document.getElementById("nilaiPerLot"),
+      catatan: document.getElementById("catatan"),
+      botToken: document.getElementById("botToken"),
+      chatId: document.getElementById("chatId"),
+      mEntry: document.getElementById("mEntry"),
+      mSl: document.getElementById("mSl"),
+      mTp1: document.getElementById("mTp1"),
+      mTp2: document.getElementById("mTp2"),
+      mTp3: document.getElementById("mTp3"),
+      mLot: document.getElementById("mLot"),
+      mRisk: document.getElementById("mRisk"),
+      rsiTag: document.getElementById("rsiTag"),
+      volTag: document.getElementById("volTag"),
+      status: document.getElementById("status"),
+      canvas: document.getElementById("chart"),
+      chatFeed: document.getElementById("chatFeed"),
+      histList: document.getElementById("histList"),
+      histCount: document.getElementById("histCount"),
+      nowClock: document.getElementById("nowClock")
+    };
+
+    function hitungEMA(values, period) {
+      const k = 2 / (period + 1);
+      let ema = values[0];
+      return values.map((v, i) => (i === 0 ? v : (ema = v * k + ema * (1 - k))));
+    }
+
+    function hitungRSI7(closes) {
+      let gains = 0, losses = 0, period = 7;
+      for (let i = closes.length - period; i < closes.length; i++) {
+        const diff = closes[i] - closes[i - 1];
+        if (diff >= 0) gains += diff; else losses += Math.abs(diff);
+      }
+      if (losses === 0) return 100;
+      const rs = (gains / period) / (losses / period);
+      return +(100 - 100 / (1 + rs)).toFixed(1);
+    }
+
+    function buatCandles(entry, jarakSl, arah) {
+      const step = Math.max(jarakSl * 0.35, entry * 0.0015, 0.25);
+      const candles = [];
+      let cur = arah === "BUY" ? entry - step * 7 : entry + step * 7;
+      for (let i = 0; i < 30; i++) {
+        const dir = arah === "BUY" ? (Math.sin(i * 0.6) > -0.3 ? 1 : -1) : (Math.sin(i * 0.6) < 0.3 ? -1 : 1);
+        const open = cur;
+        const close = open + dir * step * (0.5 + (i % 3) * 0.25);
+        const high = Math.max(open, close) + step * 0.3;
+        const low = Math.min(open, close) - step * 0.3;
+        const vol = Math.round(70 + ((i * 17) % 40));
+        candles.push({ open, close, high, low, vol });
+        cur = close;
+      }
+      candles[candles.length - 1].close = entry;
+      candles[candles.length - 1].high = Math.max(candles[candles.length - 1].high, entry);
+      candles[candles.length - 1].low = Math.min(candles[candles.length - 1].low, entry);
+      return candles;
+    }
+
+    function hitungData() {
+      const pair = els.pair.value.trim().toUpperCase() || "XAUUSD";
+      const arah = els.arah.value;
+      const entry = parseFloat(els.entry.value) || 0;
+      const jarakSl = parseFloat(els.jarakSl.value) || 0;
+      const spread = parseFloat(els.spread.value) || 0;
+      const modal = parseFloat(els.modal.value) || 0;
+      const risikoPct = parseFloat(els.risikoPct.value) || 0;
+      const nilaiPerLot = parseFloat(els.nilaiPerLot.value) || 100;
+      const catatan = els.catatan.value.trim() || "EMA 9 & EMA 21 | RSI 7 | ATR 12 | Vol 88 | Zona Supply/Demand";
+
+      const dec = entry >= 100 ? 2 : 5;
+      const f = (n) => +n.toFixed(dec);
+      const totalJarak = jarakSl + spread;
+      const risikoUsd = +(modal * (risikoPct / 100)).toFixed(2);
+      const rawLot = totalJarak > 0 && nilaiPerLot > 0 ? risikoUsd / (totalJarak * nilaiPerLot) : 0;
+      const lot = Math.max(0.01, +rawLot.toFixed(2));
+
+      const sl = arah === "BUY" ? f(entry - jarakSl - spread) : f(entry + jarakSl + spread);
+      const tp1 = arah === "BUY" ? f(entry + jarakSl) : f(entry - jarakSl);
+      const tp2 = arah === "BUY" ? f(entry + jarakSl * 2) : f(entry - jarakSl * 2);
+      const tp3 = arah === "BUY" ? f(entry + jarakSl * 3) : f(entry - jarakSl * 3);
+
+      return { pair, arah, entry, jarakSl, spread, modal, risikoPct, risikoUsd, nilaiPerLot, catatan, sl, tp1, tp2, tp3, lot };
+    }
+
+    function formatPesan(d = hitungData()) {
+      return (
+        `🚨 *SINYAL TRADING LIVE* 🚨
+` +
+        `Pair: *${d.pair}*
+` +
+        `Arah: *${d.arah}*
+` +
+        `Entry: \`${d.entry}\`
+` +
+        `Spread: \`${d.spread}\`
+` +
+        `SL: \`${d.sl}\`
+` +
+        `TP1: \`${d.tp1}\`
+` +
+        `TP2: \`${d.tp2}\`
+` +
+        `TP3: \`${d.tp3}\`
+` +
+        `Lot: \`${d.lot.toFixed(2)}\` (Risiko \`${d.risikoPct}%\` / \`$${d.risikoUsd.toFixed(2)}\`)
+
+` +
+        `📝 *Analisa:*
+${d.catatan}`
+      );
+    }
+
+    function gambarChart(d) {
+      const ctx = els.canvas.getContext("2d");
+      const w = els.canvas.width, h = els.canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const candles = buatCandles(d.entry, d.jarakSl, d.arah);
+      const prices = candles.flatMap(c => [c.high, c.low]).concat([d.entry, d.sl, d.tp1, d.tp2, d.tp3]);
+      const minP = Math.min(...prices), maxP = Math.max(...prices);
+      const pad = (maxP - minP) * 0.14 || 1;
+      const lo = minP - pad, hi = maxP + pad;
+      const yPos = (p) => h - 18 - ((p - lo) / (hi - lo)) * (h - 32);
+
+      [
+        { v: d.entry, c: "#38bdf8", l: "ENTRY" },
+        { v: d.sl, c: "#f87171", l: "SL" },
+        { v: d.tp1, c: "#4ade80", l: "TP1" },
+        { v: d.tp2, c: "#22c55e", l: "TP2" },
+        { v: d.tp3, c: "#16a34a", l: "TP3" }
+      ].forEach(line => {
+        const y = yPos(line.v);
+        ctx.strokeStyle = line.c;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w - 64, y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = line.c; ctx.font = "10px sans-serif";
+        ctx.fillText(`${line.l} ${line.v}`, w - 62, y + 3);
+      });
+
+      const colW = (w - 70) / candles.length;
+      const closes = candles.map(c => c.close);
+      const ema9 = hitungEMA(closes, 9), ema21 = hitungEMA(closes, 21);
+
+      candles.forEach((c, i) => {
+        const x = 8 + i * colW, bull = c.close >= c.open;
+        ctx.strokeStyle = ctx.fillStyle = bull ? "#22c55e" : "#ef4444";
+        ctx.beginPath(); ctx.moveTo(x + colW * 0.4, yPos(c.high)); ctx.lineTo(x + colW * 0.4, yPos(c.low)); ctx.stroke();
+        ctx.fillRect(x + colW * 0.12, Math.min(yPos(c.open), yPos(c.close)), colW * 0.56, Math.max(2, Math.abs(yPos(c.close) - yPos(c.open))));
+      });
+
+      const drawEma = (arr, color) => {
+        ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.beginPath();
+        arr.forEach((v, i) => {
+          const x = 8 + i * colW + colW * 0.4, y = yPos(v);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke(); ctx.lineWidth = 1;
+      };
+      drawEma(ema9, "#facc15");
+      drawEma(ema21, "#c084fc");
+
+      els.rsiTag.textContent = `RSI 7: ${hitungRSI7(closes)}`;
+      els.volTag.textContent = `Vol 88: ${Math.round(candles.reduce((a, b) => a + b.vol, 0) / candles.length)}`;
+    }
+
+    function refresh() {
+      const d = hitungData();
+      els.mEntry.textContent = d.entry;
+      els.mSl.textContent = d.sl;
+      els.mTp1.textContent = d.tp1;
+      els.mTp2.textContent = d.tp2;
+      els.mTp3.textContent = d.tp3;
+      els.mLot.textContent = d.lot.toFixed(2);
+      els.mRisk.textContent = d.risikoUsd.toFixed(2);
+      els.nowClock.textContent = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+      gambarChart(d);
+    }
+
+    function tambahBubbleKeluar(teks) {
+      const div = document.createElement("div");
+      div.className = "bubble-out";
+      div.textContent = teks;
+      els.chatFeed.appendChild(div);
+      div.scrollIntoView({ behavior: "smooth", block: "end" });
+    }
+
+    function setPreset(pair, arah, entry, slDist, spread) {
+      els.pair.value = pair;
+      els.arah.value = arah;
+      els.entry.value = entry;
+      els.jarakSl.value = slDist;
+      els.spread.value = spread;
+      refresh();
+      tambahBubbleKeluar(`/sinyal ${pair} ${arah} ${entry} ${slDist} ${spread}`);
+    }
+
+    async function ambilHargaLive() {
+      const pair = els.pair.value.trim().toUpperCase();
+      tambahBubbleKeluar(`/harga ${pair}`);
+      if (!pair.endsWith("USDT")) {
+        els.status.textContent = `Harga otomatis Binance hanya untuk pair USDT. Untuk ${pair}, isi Entry manual.`;
+        return;
+      }
+      try {
+        const res = await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${pair}`);
+        const data = await res.json();
+        if (res.ok && data.price) {
+          els.entry.value = parseFloat(data.price);
+          refresh();
+          els.status.textContent = `Harga live ${pair}: ${els.entry.value}`;
+        }
+      } catch (e) {
+        els.status.textContent = `Gagal ambil harga: ${e.message}`;
+      }
+    }
+
+    function kirimBubbleRingkasan() {
+      const d = hitungData();
+      tambahBubbleKeluar(`/lot ${d.modal} ${d.risikoPct} ${d.jarakSl} ${d.spread} ${d.nilaiPerLot} -> Lot ${d.lot.toFixed(2)}`);
+    }
+
+    function muatRiwayat() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+      catch { return []; }
+    }
+
+    function renderRiwayat() {
+      const list = muatRiwayat();
+      els.histCount.textContent = list.length;
+      if (!list.length) {
+        els.histList.innerHTML = `<div class="status-line">Belum ada riwayat sinyal.</div>`;
+        return;
+      }
+      els.histList.innerHTML = list.map((it, idx) => `
+        <div class="history-row">
+          <div>
+            <strong>${it.pair}</strong> <span class="${it.arah === "BUY" ? "buy" : "sell"}">${it.arah}</span> • Entry <code>${it.entry}</code> • SL <code>${it.sl}</code> • Lot <code>${it.lot}</code>
+            <div class="status-line" style="margin-top:2px;">TP1 ${it.tp1} / TP2 ${it.tp2} / TP3 ${it.tp3} • ${it.waktu}</div>
+          </div>
+          <button type="button" onclick="pakaiRiwayat(${idx})">Pakai</button>
+        </div>
+      `).join("");
+    }
+
+    function pakaiRiwayat(idx) {
+      const it = muatRiwayat()[idx];
+      if (!it) return;
+      els.pair.value = it.pair;
+      els.arah.value = it.arah;
+      els.entry.value = it.entry;
+      els.jarakSl.value = it.jarakSl;
+      els.spread.value = it.spread;
+      els.modal.value = it.modal;
+      els.risikoPct.value = it.risikoPct;
+      els.nilaiPerLot.value = it.nilaiPerLot;
+      els.catatan.value = it.catatan;
+      refresh();
+      els.status.textContent = `Riwayat ${it.pair} (${it.arah}) dimuat.`;
+    }
+
+    function simpanRiwayat() {
+      const d = hitungData();
+      const waktu = new Date().toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" });
+      const list = muatRiwayat();
+      list.unshift({ ...d, waktu });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 25)));
+      renderRiwayat();
+      els.status.textContent = `Sinyal ${d.pair} (${d.arah}) tersimpan ke riwayat.`;
+    }
+
+    async function salinPesan() {
+      const teks = formatPesan();
+      tambahBubbleKeluar(teks);
+      try {
+        await navigator.clipboard.writeText(teks);
+        els.status.textContent = "Teks sinyal disalin ke clipboard.";
+      } catch {
+        els.status.textContent = "Teks sinyal ditampilkan di gelembung chat.";
+      }
+    }
+
+    async function kirimKeBotAtauTelegram() {
+      const d = hitungData();
+      const teks = formatPesan(d);
+      tambahBubbleKeluar(teks);
+      simpanRiwayat();
+
+      const token = els.botToken.value.trim();
+      const chatId = els.chatId.value.trim();
+      if (token && chatId) {
+        els.status.textContent = "Mengirim ke Telegram...";
+        try {
+          const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ chat_id: chatId, text: teks, parse_mode: "Markdown" })
+          });
+          const data = await res.json();
+          els.status.textContent = `Status Telegram: ${res.status} (${data.ok ? "OK" : "Gagal"})`;
+          return;
+        } catch (e) {
+          els.status.textContent = `Gagal kirim langsung: ${e.message}`;
+          return;
+        }
+      }
+
+      if (tg && tg.sendData) {
+        tg.sendData(JSON.stringify(d));
+        els.status.textContent = "Data dikirim ke Telegram Mini App.";
+      } else {
+        els.status.textContent = "Teks sinyal sudah ditampilkan di chat & tersimpan. Isi Bot Token + Chat ID untuk kirim langsung.";
+      }
+    }
+
+    [els.pair, els.arah, els.entry, els.jarakSl, els.spread, els.modal, els.risikoPct, els.nilaiPerLot, els.catatan].forEach(el => {
+      el.addEventListener("input", refresh);
+      el.addEventListener("change", refresh);
+    });
+
+    refresh();
+    renderRiwayat();
+  </script>
+</body>
+</html>
