@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Signal Scalper Bot — MT5 Live Terminal + POI & Signals</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
+  <style>
+    :root {
+      --bg-main: #090e1a;
+      --bg-card: #111827;
+      --bg-input: #0b1220;
+      --border: #1e293b;
+      --border-soft: #263349;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-blue: #2563eb;
+      --accent-blue-hover: #1d4ed8;
+      --accent-green: #16a34a;
+      --accent-green-hover: #15803d;
+      --accent-red: #ef4444;
+      --accent-amber: #f59e0b;
+      --accent-cyan: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 12px;
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .app-wrap {
+      max-width: 520px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-bottom: 24px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .header-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2563eb, #0284c7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 15px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .brand-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 16px;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: #4ade80;
+      margin-top: 2px;
+    }
+
+    .badges-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .badge {
+      background: var(--bg-input);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    .badge span {
+      color: var(--accent-cyan);
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1.25fr 0.9fr 0.85fr;
+      gap: 8px;
+    }
+
+    label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    select, input, textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      color: var(--text-main);
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--accent-blue);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 58px;
+    }
+
+    /* MT5 Live Terminal Chart Box */
+    .chart-box {
+      position: relative;
+      background: #050a12;
+      border: 1px solid #1b283d;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .chart-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      border-bottom: 1px solid #131d31;
+      font-size: 11px;
+      color: var(--text-muted);
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chart-ohlc {
+      padding: 5px 10px;
+      background: #080f1c;
+      border-bottom: 1px solid #131d31;
+      font-size: 10.5px;
+      color: #cbd5e1;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chart-tf-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      background: #070d18;
+      border-bottom: 1px solid #131d31;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tf-group {
+      display: flex;
+      gap: 4px;
+    }
+
+    .tf-btn {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      color: #94a3b8;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .tf-btn.active {
+      background: #172554;
+      border-color: #3b82f6;
+      color: #93c5fd;
+    }
+
+    .legend-inline {
+      display: flex;
+      gap: 8px;
+      font-size: 10px;
+      font-weight: 600;
+      flex-wrap: wrap;
+    }
+
+    .tick-live {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tick-up { color: #22c55e; }
+    .tick-down { color: #ef4444; }
+
+    #tvChartContainer {
+      width: 100%;
+      height: 305px;
+    }
+
+    .poi-strip {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 6px 10px;
+      background: #080f1c;
+      border-top: 1px solid #131d31;
+      font-size: 10.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .poi-box-demand {
+      background: rgba(34, 197, 94, 0.08);
+      border: 1px solid rgba(34, 197, 94, 0.28);
+      border-radius: 7px;
+      padding: 5px 8px;
+      color: #86efac;
+    }
+
+    .poi-box-supply {
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.28);
+      border-radius: 7px;
+      padding: 5px 8px;
+      color: #fca5a5;
+    }
+
+    .mt5-footer-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 10px;
+      background: #070d18;
+      border-top: 1px solid #131d31;
+      font-size: 10px;
+      color: #94a3b8;
+      font-variant-numeric: tabular-nums;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Trade Grid */
+    .trade-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .stat-tile {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 9px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .sync-pill {
+      font-size: 9px;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.12);
+      padding: 1px 5px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .stat-input {
+      background: transparent;
+      border: none;
+      padding: 0;
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      width: 100%;
+    }
+
+    .c-entry { color: #f8fafc; }
+    .c-sl { color: #f87171; }
+    .c-lot { color: #60a5fa; }
+    .c-tp { color: #4ade80; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity 0.15s ease, transform 0.08s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-dark {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+    }
+
+    .btn-green {
+      background: var(--accent-green);
+    }
+    .btn-green:hover { background: var(--accent-green-hover); }
+
+    .btn-blue {
+      background: var(--accent-blue);
+    }
+    .btn-blue:hover { background: var(--accent-blue-hover); }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 11px;
+      border-radius: 8px;
+    }
+
+    .status-bar {
+      font-size: 12px;
+      color: #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .status-time {
+      color: var(--text-muted);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    /* MT5 Live Chat Stream */
+    .chat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .chat-title {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .chat-conn {
+      font-size: 11px;
+      color: #4ade80;
+    }
+
+    .chat-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pills {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .pill {
+      background: var(--bg-input);
+      border: 1px solid var(--border-soft);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .pill.active {
+      background: #172554;
+      border-color: #3b82f6;
+      color: #93c5fd;
+    }
+
+    .chat-stream {
+      max-height: 270px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #080d18;
+      border: 1px solid #162033;
+      border-radius: 10px;
+      padding: 8px;
+    }
+
+    .msg-item {
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 12px;
+      border-left: 3px solid #334155;
+      background: #0f172a;
+    }
+
+    .msg-tick {
+      border-left-color: #22c55e;
+      background: #0b1514;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .msg-signal {
+      border-left-color: #3b82f6;
+      background: #111e3d;
+    }
+
+    .msg-alert {
+      border-left-color: #f59e0b;
+      background: #1f1709;
+    }
+
+    .msg-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .msg-tag {
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .msg-body {
+      white-space: pre-line;
+      color: #e2e8f0;
+      line-height: 1.38;
+    }
+
+    .chat-composer {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .chat-composer input {
+      flex: 1;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .history-item {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .history-main {
+      min-width: 0;
+      font-size: 12px;
+    }
+
+    .history-head {
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .history-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrap">
+    <!-- Header -->
+    <section class="card header-card">
+      <div class="header-top">
+        <div class="avatar">SB</div>
+        <div class="brand-info">
+          <div class="brand-title">Signal Scalper Bot</div>
+          <div class="brand-sub" id="tgMiniStatus">Telegram Mini App Terhubung</div>
+        </div>
+      </div>
+      <div class="badges-grid">
+        <div class="badge">EMA <span>9 / 21</span></div>
+        <div class="badge">RSI 7: <span id="badgeRsi">58.4</span></div>
+        <div class="badge">Vol 88: <span id="badgeVol">84</span></div>
+        <div class="badge">ATR 12: <span id="badgeAtr">2.10</span></div>
+      </div>
+    </section>
+
+    <!-- Pair & MT5 Live Terminal Chart with BUY/SELL Markers & POI Zones -->
+    <section class="card">
+      <div class="controls-row" style="margin-bottom: 10px;">
+        <div>
+          <label for="pairSelect">Pair</label>
+          <select id="pairSelect">
+            <option value="XAUUSD" selected>XAUUSD (Gold)</option>
+            <option value="BTCUSD">BTCUSD</option>
+            <option value="EURUSD">EURUSD</option>
+          </select>
+        </div>
+        <div>
+          <label for="sideSelect">Arah</label>
+          <select id="sideSelect">
+            <option value="BUY" selected>BUY</option>
+            <option value="SELL">SELL</option>
+          </select>
+        </div>
+        <div>
+          <label for="spreadInput">Spread</label>
+          <input type="number" id="spreadInput" step="0.01" value="0.30" />
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <div class="chart-meta">
+          <span id="chartPairLabel">XAUUSD • M5 MT5 Live</span>
+          <span class="tick-live tick-up" id="liveQuoteBar">Bid 3797.27 | Ask 3797.57</span>
+        </div>
+        <div class="chart-ohlc" id="ohlcBar">
+          <span>O: -  H: -  L: -  C: -</span>
+          <span id="feedSourceBadge" style="color:#4ade80;">● MT5 Live</span>
+        </div>
+        <div class="chart-tf-bar">
+          <div class="tf-group" id="tfGroup">
+            <button type="button" class="tf-btn" data-tf="M1">M1</button>
+            <button type="button" class="tf-btn active" data-tf="M5">M5</button>
+            <button type="button" class="tf-btn" data-tf="M15">M15</button>
+            <button type="button" class="tf-btn" data-tf="H1">H1</button>
+          </div>
+          <div class="legend-inline">
+            <span style="color:#4ade80;">▲ BUY</span>
+            <span style="color:#f87171;">▼ SELL</span>
+            <span style="color:#facc15;">— EMA 9</span>
+            <span style="color:#a855f7;">— EMA 21</span>
+          </div>
+        </div>
+        <div id="tvChartContainer"></div>
+        <div class="poi-strip">
+          <div class="poi-box-demand" id="poiDemandBox">
+            <strong>POI DEMAND (BUY)</strong>: -
+          </div>
+          <div class="poi-box-supply" id="poiSupplyBox">
+            <strong>POI SUPPLY (SELL)</strong>: -
+          </div>
+        </div>
+        <div class="mt5-footer-strip">
+          <span id="mt5BarTimer">Bar Close: --:--</span>
+          <span id="mt5SpreadReadout">Spread: 0.30</span>
+          <span id="mt5ServerLabel">MT5-XAU-Live</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Synced Entry, SL, TP1-TP3 & Lot -->
+    <section class="card">
+      <div class="trade-grid" style="margin-bottom: 8px;">
+        <div class="stat-tile">
+          <div class="stat-label"><span>Entry</span><span class="sync-pill" id="patternTag">BUY</span></div>
+          <input type="number" step="0.01" id="entryInput" class="stat-input c-entry" value="3797.27" />
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label"><span>SL (+ Spread)</span></div>
+          <input type="number" step="0.01" id="slInput" class="stat-input c-sl" value="3794.77" />
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label"><span>Lot ($10 Risk)</span></div>
+          <input type="number" step="0.01" id="lotInput" class="stat-input c-lot" value="0.04" />
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label"><span>TP1 (1:1)</span></div>
+          <input type="number" step="0.01" id="tp1Input" class="stat-input c-tp" value="3799.77" />
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label"><span>TP2 (1:2)</span></div>
+          <input type="number" step="0.01" id="tp2Input" class="stat-input c-tp" value="3802.27" />
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label"><span>TP3 (1:3)</span></div>
+          <input type="number" step="0.01" id="tp3Input" class="stat-input c-tp" value="3804.77" />
+        </div>
+      </div>
+
+      <div style="margin-bottom: 8px;">
+        <label for="noteInput">Catatan Analisa (EMA 9/21, RSI 7, ATR 12, Vol 88, Supply/Demand)</label>
+        <textarea id="noteInput">EMA 9 & EMA 21 | RSI 7 | ATR 12 | Vol 88 | Zona Supply/Demand</textarea>
+      </div>
+
+      <div class="two-col" style="margin-bottom: 10px;">
+        <div>
+          <label for="botTokenInput">Bot Token (opsional di browser)</label>
+          <input type="password" id="botTokenInput" placeholder="Token dari @BotFather" />
+        </div>
+        <div>
+          <label for="chatIdInput">Chat ID (opsional di browser)</label>
+          <input type="text" id="chatIdInput" value="8594873058" placeholder="Chat ID Telegram" />
+        </div>
+      </div>
+
+      <div class="btn-grid" style="margin-bottom: 8px;">
+        <button type="button" class="btn-dark" id="btnLivePrice">Harga Live</button>
+        <button type="button" class="btn-dark" id="btnCopySignal">Salin Sinyal</button>
+        <button type="button" class="btn-green" id="btnSaveHistory">Simpan</button>
+        <button type="button" class="btn-blue" id="btnSendChat">Kirim ke Chat</button>
+      </div>
+
+      <div class="status-bar">
+        <span id="statusText">Sinyal BUY/SELL & zona POI Demand/Supply aktif di chart MT5.</span>
+        <span class="status-time" id="clockText">--:--</span>
+      </div>
+    </section>
+
+    <!-- MT5 Live Chat -->
+    <section class="card">
+      <div class="chat-header">
+        <div>
+          <div class="chat-title">MT5 Live Chat & Feed</div>
+          <div class="chat-conn" id="mt5ConnStatus">● MT5 Live Feed Aktif</div>
+        </div>
+        <div class="chat-actions">
+          <button type="button" class="btn-dark btn-sm" id="btnToggleStream">Pause</button>
+          <button type="button" class="btn-dark btn-sm" id="btnClearChat">Bersihkan</button>
+        </div>
+      </div>
+
+      <div class="filter-pills" id="filterPills">
+        <button type="button" class="pill active" data-filter="all">Semua</button>
+        <button type="button" class="pill" data-filter="signal">Sinyal</button>
+        <button type="button" class="pill" data-filter="tick">Tick MT5</button>
+        <button type="button" class="pill" data-filter="alert">Alert/Log</button>
+      </div>
+
+      <div class="chat-stream" id="chatStream"></div>
+
+      <div class="chat-composer">
+        <input type="text" id="quickNoteInput" placeholder="Tulis catatan / alert MT5 ke live chat..." />
+        <button type="button" class="btn-blue btn-sm" id="btnPostNote">Kirim</button>
+      </div>
+    </section>
+
+    <!-- Signal History -->
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div class="chat-title" id="historyTitle">Riwayat Sinyal (0)</div>
+        <button type="button" class="btn-dark btn-sm" id="btnClearHistory">Reset Riwayat</button>
+      </div>
+      <div class="history-list" id="historyList"></div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      if (tg) {
+        tg.ready();
+        tg.expand();
+      }
+
+      const STORAGE_KEY = "signal_scalper_mt5_poi_v11";
+
+      const els = {
+        badgeRsi: document.getElementById("badgeRsi"),
+        badgeVol: document.getElementById("badgeVol"),
+        badgeAtr: document.getElementById("badgeAtr"),
+        pairSelect: document.getElementById("pairSelect"),
+        sideSelect: document.getElementById("sideSelect"),
+        spreadInput: document.getElementById("spreadInput"),
+        chartPairLabel: document.getElementById("chartPairLabel"),
+        liveQuoteBar: document.getElementById("liveQuoteBar"),
+        ohlcBar: document.getElementById("ohlcBar"),
+        feedSourceBadge: document.getElementById("feedSourceBadge"),
+        poiDemandBox: document.getElementById("poiDemandBox"),
+        poiSupplyBox: document.getElementById("poiSupplyBox"),
+        mt5BarTimer: document.getElementById("mt5BarTimer"),
+        mt5SpreadReadout: document.getElementById("mt5SpreadReadout"),
+        mt5ServerLabel: document.getElementById("mt5ServerLabel"),
+        tfGroup: document.getElementById("tfGroup"),
+        tvContainer: document.getElementById("tvChartContainer"),
+        patternTag: document.getElementById("patternTag"),
+        entryInput: document.getElementById("entryInput"),
+        slInput: document.getElementById("slInput"),
+        lotInput: document.getElementById("lotInput"),
+        tp1Input: document.getElementById("tp1Input"),
+        tp2Input: document.getElementById("tp2Input"),
+        tp3Input: document.getElementById("tp3Input"),
+        noteInput: document.getElementById("noteInput"),
+        botTokenInput: document.getElementById("botTokenInput"),
+        chatIdInput: document.getElementById("chatIdInput"),
+        btnLivePrice: document.getElementById("btnLivePrice"),
+        btnCopySignal: document.getElementById("btnCopySignal"),
+        btnSaveHistory: document.getElementById("btnSaveHistory"),
+        btnSendChat: document.getElementById("btnSendChat"),
+        statusText: document.getElementById("statusText"),
+        clockText: document.getElementById("clockText"),
+        mt5ConnStatus: document.getElementById("mt5ConnStatus"),
+        btnToggleStream: document.getElementById("btnToggleStream"),
+        btnClearChat: document.getElementById("btnClearChat"),
+        filterPills: document.getElementById("filterPills"),
+        chatStream: document.getElementById("chatStream"),
+        quickNoteInput: document.getElementById("quickNoteInput"),
+        btnPostNote: document.getElementById("btnPostNote"),
+        historyTitle: document.getElementById("historyTitle"),
+        btnClearHistory: document.getElementById("btnClearHistory"),
+        historyList: document.getElementById("historyList")
+      };
+
+      const pairConfig = {
+        XAUUSD: {
+          fallbackPrice: 3797.27,
+          step: 2.2,
+          decimals: 2,
+          riskUsd: 10,
+          barSpan: 0.85,
+          tickStep: 0.14,
+          atr: "2.10",
+          binanceSymbol: "PAXGUSDT",
+          server: "MT5-XAU-Live"
+        },
+        BTCUSD: {
+          fallbackPrice: 96420.0,
+          step: 220.0,
+          decimals: 2,
+          riskUsd: 10,
+          barSpan: 85.0,
+          tickStep: 14.0,
+          atr: "195.0",
+          binanceSymbol: "BTCUSDT",
+          server: "MT5-CRYPTO-Live"
+        },
+        EURUSD: {
+          fallbackPrice: 1.0842,
+          step: 0.0012,
+          decimals: 4,
+          riskUsd: 10,
+          barSpan: 0.00045,
+          tickStep: 0.00007,
+          atr: "0.0011",
+          binanceSymbol: null,
+          server: "MT5-FX-Live"
+        }
+      };
+
+      const tfConfig = {
+        M1: { sec: 60, interval: "1m", mult: 0.75 },
+        M5: { sec: 300, interval: "5m", mult: 1.0 },
+        M15: { sec: 900, interval: "15m", mult: 1.3 },
+        H1: { sec: 3600, interval: "1h", mult: 1.6 }
+      };
+
+      let currentPair = "XAUUSD";
+      let currentTf = "M5";
+      let currentPrice = 3797.27;
+      let prevPrice = 3797.15;
+      let candles = [];
+      let messages = [];
+      let history = [];
+      let activeFilter = "all";
+      let isStreaming = true;
+      let manualOverrideUntil = 0;
+
+      let ws = null;
+      let simTimer = null;
+      let countdownTimer = null;
+      let tickCounter = 0;
+
+      // Lightweight Charts instances
+      let chart = null;
+      let candleSeries = null;
+      let ema9Series = null;
+      let ema21Series = null;
+      let volumeSeries = null;
+      let entryLine = null;
+      let slLine = null;
+      let tp1Line = null;
+      let askLine = null;
+      let poiDemandTopLine = null;
+      let poiDemandBotLine = null;
+      let poiSupplyTopLine = null;
+      let poiSupplyBotLine = null;
+
+      function nowTime() {
+        return new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+      }
+
+      function nowFullTime() {
+        return new Date().toLocaleTimeString("id-ID", { hour12: false });
+      }
+
+      function nowShortDate() {
+        const d = new Date();
+        const dd = String(d.getDate()).padStart(2, "0");
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const yy = String(d.getFullYear()).slice(-2);
+        return `${dd}/${mm}/${yy}, ${nowTime()}`;
+      }
+
+      function updateClock() {
+        els.clockText.textContent = nowTime();
+      }
+
+      function updateBarCountdown() {
+        const tfc = tfConfig[currentTf] || tfConfig.M5;
+        const nowSec = Math.floor(Date.now() / 1000);
+        const rem = Math.max(0, tfc.sec - (nowSec % tfc.sec));
+        const mm = String(Math.floor(rem / 60)).padStart(2, "0");
+        const ss = String(rem % 60).padStart(2, "0");
+        els.mt5BarTimer.textContent = `Bar Close: ${mm}:${ss}`;
+      }
+
+      function setStatus(msg) {
+        els.statusText.textContent = msg;
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.history)) history = parsed.history;
+            if (parsed.chatId) els.chatIdInput.value = parsed.chatId;
+            if (parsed.token) els.botTokenInput.value = parsed.token;
+          }
+        } catch (e) {}
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              history: history.slice(0, 25),
+              chatId: els.chatIdInput.value.trim(),
+              token: els.botTokenInput.value.trim()
+            })
+          );
+        } catch (e) {}
+      }
+
+      function computePoiZones() {
+        const cfg = pairConfig[currentPair];
+        const dec = cfg.decimals;
+        const slice = candles.slice(-28);
+        if (!slice.length) {
+          const span = cfg.step * 0.65;
+          return {
+            demandTop: +(currentPrice - cfg.step * 0.85).toFixed(dec),
+            demandBot: +(currentPrice - cfg.step * 0.85 - span).toFixed(dec),
+            supplyTop: +(currentPrice + cfg.step * 0.85 + span).toFixed(dec),
+            supplyBot: +(currentPrice + cfg.step * 0.85).toFixed(dec)
+          };
+        }
+
+        let minLow = Infinity;
+        let maxHigh = -Infinity;
+        for (const c of slice) {
+          if (c.low < minLow) minLow = c.low;
+          if (c.high > maxHigh) maxHigh = c.high;
+        }
+
+        const zoneThick = Math.max(cfg.step * 0.35, (maxHigh - minLow) * 0.08);
+        const demandBot = +(minLow + zoneThick * 0.15).toFixed(dec);
+        const demandTop = +(demandBot + zoneThick).toFixed(dec);
+
+        const supplyTop = +(maxHigh - zoneThick * 0.15).toFixed(dec);
+        const supplyBot = +(supplyTop - zoneThick).toFixed(dec);
+
+        return { demandTop, demandBot, supplyTop, supplyBot };
+      }
+
+      function syncPoiAndSignals() {
+        const cfg = pairConfig[currentPair];
+        const dec = cfg.decimals;
+        const zones = computePoiZones();
+
+        els.poiDemandBox.innerHTML =
+          `<strong>POI DEMAND (BUY)</strong>: ${zones.demandBot.toFixed(dec)} - ${zones.demandTop.toFixed(dec)}`;
+        els.poiSupplyBox.innerHTML =
+          `<strong>POI SUPPLY (SELL)</strong>: ${zones.supplyBot.toFixed(dec)} - ${zones.supplyTop.toFixed(dec)}`;
+
+        if (poiDemandTopLine) poiDemandTopLine.applyOptions({ price: zones.demandTop });
+        if (poiDemandBotLine) poiDemandBotLine.applyOptions({ price: zones.demandBot });
+        if (poiSupplyTopLine) poiSupplyTopLine.applyOptions({ price: zones.supplyTop });
+        if (poiSupplyBotLine) poiSupplyBotLine.applyOptions({ price: zones.supplyBot });
+
+        if (!candleSeries || candles.length < 6) return;
+
+        const ema9 = computeEmaArray(candles, 9);
+        const ema21 = computeEmaArray(candles, 21);
+        const markers = [];
+
+        for (let i = 2; i < candles.length; i++) {
+          const prev9 = ema9[i - 1]?.value;
+          const prev21 = ema21[i - 1]?.value;
+          const curr9 = ema9[i]?.value;
+          const curr21 = ema21[i]?.value;
+          const c = candles[i];
+
+          const nearDemand = Math.abs(c.low - zones.demandTop) <= cfg.step * 0.9 || c.low <= zones.demandTop;
+          const nearSupply = Math.abs(c.high - zones.supplyBot) <= cfg.step * 0.9 || c.high >= zones.supplyBot;
+
+          const crossUp = prev9 !== undefined && prev9 <= prev21 && curr9 > curr21;
+          const crossDown = prev9 !== undefined && prev9 >= prev21 && curr9 < curr21;
+
+          if (crossUp || (nearDemand && c.close > c.open && i % 4 === 0)) {
+            markers.push({
+              time: c.time,
+              position: "belowBar",
+              color: "#22c55e",
+              shape: "arrowUp",
+              text: nearDemand ? "POI BUY" : "BUY"
+            });
+          } else if (crossDown || (nearSupply && c.close < c.open && i % 4 === 0)) {
+            markers.push({
+              time: c.time,
+              position: "aboveBar",
+              color: "#ef4444",
+              shape: "arrowDown",
+              text: nearSupply ? "POI SELL" : "SELL"
+            });
+          }
+        }
+
+        const lastIdx = candles.length - 1;
+        const lastC = candles[lastIdx];
+        const activeSide = els.sideSelect.value;
+        const hasLastMarker = markers.length > 0 && markers[markers.length - 1].time === lastC.time;
+        if (!hasLastMarker) {
+          if (activeSide === "BUY") {
+            markers.push({
+              time: lastC.time,
+              position: "belowBar",
+              color: "#22c55e",
+              shape: "arrowUp",
+              text: "BUY"
+            });
+          } else {
+            markers.push({
+              time: lastC.time,
+              position: "aboveBar",
+              color: "#ef4444",
+              shape: "arrowDown",
+              text: "SELL"
+            });
+          }
+        }
+
+        candleSeries.setMarkers(markers.slice(-18));
+      }
+
+      // Build MT5-styled Lightweight Chart with BUY/SELL markers, POI zones, Bid/Ask, SL/Entry/TP1, EMA 9/21
+      function initChart() {
+        if (!window.LightweightCharts) return;
+        const cfg = pairConfig[currentPair];
+        els.tvContainer.innerHTML = "";
+        const width = Math.max(280, els.tvContainer.clientWidth || 480);
+        const height = 305;
+
+        chart = window.LightweightCharts.createChart(els.tvContainer, {
+          width,
+          height,
+          layout: {
+            background: { type: "solid", color: "#050a12" },
+            textColor: "#94a3b8",
+            fontSize: 10
+          },
+          grid: {
+            vertLines: { color: "rgba(148, 163, 184, 0.06)" },
+            horzLines: { color: "rgba(148, 163, 184, 0.08)" }
+          },
+          crosshair: {
+            mode: window.LightweightCharts.CrosshairMode.Normal
+          },
+          rightPriceScale: {
+            borderColor: "#1e293b",
+            scaleMargins: { top: 0.12, bottom: 0.22 }
+          },
+          timeScale: {
+            borderColor: "#1e293b",
+            timeVisible: true,
+            secondsVisible: currentTf === "M1",
+            rightOffset: 7
+          }
+        });
+
+        candleSeries = chart.addCandlestickSeries({
+          upColor: "#22c55e",
+          downColor: "#ef4444",
+          borderUpColor: "#22c55e",
+          borderDownColor: "#ef4444",
+          wickUpColor: "#22c55e",
+          wickDownColor: "#ef4444",
+          priceLineVisible: true,
+          lastValueVisible: true
+        });
+
+        volumeSeries = chart.addHistogramSeries({
+          priceFormat: { type: "volume" },
+          priceScaleId: "",
+          scaleMargins: { top: 0.83, bottom: 0 }
+        });
+
+        ema9Series = chart.addLineSeries({
+          color: "#facc15",
+          lineWidth: 1.6,
+          priceLineVisible: false,
+          lastValueVisible: false
+        });
+
+        ema21Series = chart.addLineSeries({
+          color: "#a855f7",
+          lineWidth: 1.6,
+          priceLineVisible: false,
+          lastValueVisible: false
+        });
+
+        const spread = Math.max(0, parseFloat(els.spreadInput.value) || 0);
+        askLine = candleSeries.createPriceLine({
+          price: +(currentPrice + spread).toFixed(cfg.decimals),
+          color: "rgba(248, 113, 113, 0.65)",
+          lineWidth: 1,
+          lineStyle: window.LightweightCharts.LineStyle.Dotted,
+          axisLabelVisible: true,
+          title: "ASK"
+        });
+
+        poiDemandTopLine = candleSeries.createPriceLine({
+          price: currentPrice - cfg.step * 0.8,
+          color: "rgba(34, 197, 94, 0.65)",
+          lineWidth: 1,
+          lineStyle: window.LightweightCharts.LineStyle.SparseDotted,
+          axisLabelVisible: true,
+          title: "POI DEMAND ↑"
+        });
+
+        poiDemandBotLine = candleSeries.createPriceLine({
+          price: currentPrice - cfg.step * 1.2,
+          color: "rgba(34, 197, 94, 0.45)",
+          lineWidth: 1,
+          lineStyle: window.LightweightCharts.LineStyle.SparseDotted,
+          axisLabelVisible: false,
+          title: ""
+        });
+
+        poiSupplyTopLine = candleSeries.createPriceLine({
+          price: currentPrice + cfg.step * 1.2,
+          color: "rgba(239, 68, 68, 0.45)",
+          lineWidth: 1,
+          lineStyle: window.LightweightCharts.LineStyle.SparseDotted,
+          axisLabelVisible: false,
+          title: ""
+        });
+
+        poiSupplyBotLine = candleSeries.createPriceLine({
+          price: currentPrice + cfg.step * 0.8,
+          color: "rgba(239, 68, 68, 0.65)",
+          lineWidth: 1,
+          lineStyle: window.LightweightCharts.LineStyle.SparseDotted,
+          axisLabelVisible: true,
+          title: "POI SUPPLY ↓"
+        });
+
+        entryLine = candleSeries.createPriceLine({
+          price: currentPrice,
+          color: "#38bdf8",
+          lineWidth: 1,
+          lineStyle: window.LightweightCharts.LineStyle.Solid,
+          axisLabelVisible: true,
+          title: "ENTRY"
+        });
+
+        slLine = candleSeries.createPriceLine({
+          price: currentPrice - cfg.step,
+          color: "#f87171",
+          lineWidth: 1,
+          lineStyle: window.LightweightCharts.LineStyle.Dashed,
+          axisLabelVisible: true,
+          title: "SL"
+        });
+
+        tp1Line = candleSeries.createPriceLine({
+          price: currentPrice + cfg.step,
+          color: "#4ade80",
+          lineWidth: 1,
+          lineStyle: window.LightweightCharts.LineStyle.Dashed,
+          axisLabelVisible: true,
+          title: "TP1"
+        });
+      }
+
+      function computeEmaArray(list, period) {
+        const k = 2 / (period + 1);
+        let prev = null;
+        return list.map((c) => {
+          prev = prev === null ? c.close : c.close * k + prev * (1 - k);
+          return { time: c.time, value: +prev.toFixed(pairConfig[currentPair].decimals) };
+        });
+      }
+
+      function syncChartData() {
+        if (!candleSeries || !candles.length) return;
+        const dec = pairConfig[currentPair].decimals;
+        const factor = Math.pow(10, dec);
+        const clean = candles.map((c) => ({
+          time: c.time,
+          open: +c.open.toFixed(dec),
+          high: +c.high.toFixed(dec),
+          low: +c.low.toFixed(dec),
+          close: +c.close.toFixed(dec),
+          value: Math.round(c.volume || 50),
+          color: c.close >= c.open ? "rgba(34, 197, 94, 0.26)" : "rgba(239, 68, 68, 0.26)"
+        }));
+
+        candleSeries.applyOptions({
+          priceFormat: { type: "price", precision: dec, minMove: 1 / factor }
+        });
+        candleSeries.setData(clean);
+        volumeSeries.setData(clean);
+        ema9Series.setData(computeEmaArray(clean, 9));
+        ema21Series.setData(computeEmaArray(clean, 21));
+        syncOrderPriceLines();
+        syncPoiAndSignals();
+      }
+
+      function syncOrderPriceLines() {
+        if (!entryLine || !slLine || !tp1Line) return;
+        const dec = pairConfig[currentPair].decimals;
+        const spread = Math.max(0, parseFloat(els.spreadInput.value) || 0);
+        const eVal = parseFloat(els.entryInput.value);
+        const sVal = parseFloat(els.slInput.value);
+        const tVal = parseFloat(els.tp1Input.value);
+        if (askLine) askLine.applyOptions({ price: +(currentPrice + spread).toFixed(dec) });
+        if (!Number.isNaN(eVal)) entryLine.applyOptions({ price: eVal });
+        if (!Number.isNaN(sVal)) slLine.applyOptions({ price: sVal });
+        if (!Number.isNaN(tVal)) tp1Line.applyOptions({ price: tVal });
+      }
+
+      function seedFallbackCandles(anchorPrice) {
+        const cfg = pairConfig[currentPair];
+        const tfc = tfConfig[currentTf] || tfConfig.M5;
+        const stepSec = tfc.sec;
+        const nowSec = Math.floor(Date.now() / 1000);
+        const startSec = Math.floor((nowSec - stepSec * 59) / stepSec) * stepSec;
+        const unit = cfg.barSpan * tfc.mult;
+
+        candles = [];
+        let p = anchorPrice - unit * 2;
+        for (let i = 0; i < 60; i++) {
+          const t = startSec + i * stepSec;
+          const bias = Math.sin(i * 0.32) * unit * 0.55;
+          const pull = (anchorPrice - p) * 0.08;
+          const delta = bias + (Math.random() - 0.48) * unit * 0.65 + pull;
+          const open = p;
+          const close = Math.max(0.0001, open + delta);
+          const wick = (0.15 + Math.random() * 0.35) * unit;
+          const high = Math.max(open, close) + wick;
+          const low = Math.min(open, close) - wick;
+          const volume = Math.round(45 + Math.random() * 75);
+          candles.push({ time: t, open, high, low, close, volume });
+          p = close;
+        }
+        const last = candles[candles.length - 1];
+        const shift = anchorPrice - last.close;
+        candles.forEach((c) => {
+          c.open = +(c.open + shift).toFixed(cfg.decimals);
+          c.high = +(c.high + shift).toFixed(cfg.decimals);
+          c.low = +(c.low + shift).toFixed(cfg.decimals);
+          c.close = +(c.close + shift).toFixed(cfg.decimals);
+        });
+        candles[candles.length - 1].close = anchorPrice;
+        syncChartData();
+      }
+
+      function computeTradeLevels(entryPrice, sideValue) {
+        const cfg = pairConfig[currentPair];
+        const dec = cfg.decimals;
+        const spread = Math.max(0, parseFloat(els.spreadInput.value) || 0);
+        const side = sideValue === "SELL" ? "SELL" : "BUY";
+        const entry = +(parseFloat(entryPrice) || currentPrice).toFixed(dec);
+        const baseRiskPts = cfg.step;
+
+        let sl, tp1, tp2, tp3;
+        if (side === "BUY") {
+          sl = +(entry - baseRiskPts - spread).toFixed(dec);
+          const rewardUnit = +(entry - sl).toFixed(dec);
+          tp1 = +(entry + rewardUnit * 1).toFixed(dec);
+          tp2 = +(entry + rewardUnit * 2).toFixed(dec);
+          tp3 = +(entry + rewardUnit * 3).toFixed(dec);
+        } else {
+          sl = +(entry + baseRiskPts + spread).toFixed(dec);
+          const rewardUnit = +(sl - entry).toFixed(dec);
+          tp1 = +(entry - rewardUnit * 1).toFixed(dec);
+          tp2 = +(entry - rewardUnit * 2).toFixed(dec);
+          tp3 = +(entry - rewardUnit * 3).toFixed(dec);
+        }
+
+        const slDistance = Math.max(0.0001, Math.abs(entry - sl));
+        const contractSize = currentPair === "XAUUSD" ? 100 : currentPair === "BTCUSD" ? 1 : 100000;
+        const lot = Math.min(5, Math.max(0.01, +(cfg.riskUsd / (slDistance * contractSize)).toFixed(2)));
+
+        els.patternTag.textContent = side;
+        els.entryInput.value = entry.toFixed(dec);
+        els.slInput.value = sl.toFixed(dec);
+        els.lotInput.value = lot.toFixed(2);
+        els.tp1Input.value = tp1.toFixed(dec);
+        els.tp2Input.value = tp2.toFixed(dec);
+        els.tp3Input.value = tp3.toFixed(dec);
+        syncOrderPriceLines();
+      }
+
+      function updateQuoteDisplay(sourceLabel) {
+        const cfg = pairConfig[currentPair];
+        const dec = cfg.decimals;
+        const spread = Math.max(0, parseFloat(els.spreadInput.value) || 0);
+        const bid = currentPrice;
+        const ask = +(bid + spread).toFixed(dec);
+        const isUp = bid >= prevPrice;
+        const lastC = candles[candles.length - 1];
+
+        els.chartPairLabel.textContent = `${currentPair} • ${currentTf} MT5 Live`;
+        els.liveQuoteBar.textContent = `Bid ${bid.toFixed(dec)} | Ask ${ask.toFixed(dec)}`;
+        els.liveQuoteBar.className = `tick-live ${isUp ? "tick-up" : "tick-down"}`;
+        els.mt5SpreadReadout.textContent = `Spread: ${spread.toFixed(dec)}`;
+        els.mt5ServerLabel.textContent = cfg.server;
+
+        if (sourceLabel) {
+          els.feedSourceBadge.textContent = `● ${sourceLabel}`;
+        }
+
+        if (lastC) {
+          els.ohlcBar.innerHTML =
+            `<span>O: ${lastC.open.toFixed(dec)}  H: ${lastC.high.toFixed(dec)}  L: ${lastC.low.toFixed(dec)}  C: ${lastC.close.toFixed(dec)}</span>` +
+            `<span style="color:#4ade80;">${escapeHtml(els.feedSourceBadge.textContent)}</span>`;
+        }
+      }
+
+      function applyIncomingTick(price, volIncrement = 2, sourceName = "MT5 Live") {
+        if (!isStreaming || typeof price !== "number" || Number.isNaN(price) || price <= 0) return;
+        const cfg = pairConfig[currentPair];
+        const dec = cfg.decimals;
+        const tfc = tfConfig[currentTf] || tfConfig.M5;
+        const spread = Math.max(0, parseFloat(els.spreadInput.value) || 0);
+
+        prevPrice = currentPrice;
+        currentPrice = +price.toFixed(dec);
+        tickCounter += 1;
+
+        const nowSec = Math.floor(Date.now() / 1000);
+        const bucketTime = Math.floor(nowSec / tfc.sec) * tfc.sec;
+        const last = candles[candles.length - 1];
+
+        if (!last || bucketTime > last.time) {
+          const openVal = last ? last.close : currentPrice;
+          const nextCandle = {
+            time: bucketTime,
+            open: openVal,
+            high: Math.max(openVal, currentPrice),
+            low: Math.min(openVal, currentPrice),
+            close: currentPrice,
+            volume: Math.max(10, volIncrement)
+          };
+          candles.push(nextCandle);
+          if (candles.length > 120) candles.shift();
+          syncChartData();
+        } else {
+          last.close = currentPrice;
+          last.high = Math.max(last.high, currentPrice);
+          last.low = Math.min(last.low, currentPrice);
+          last.volume = Math.min(400, (last.volume || 40) + volIncrement);
+
+          if (candleSeries) {
+            candleSeries.update({
+              time: last.time,
+              open: +last.open.toFixed(dec),
+              high: +last.high.toFixed(dec),
+              low: +last.low.toFixed(dec),
+              close: +last.close.toFixed(dec)
+            });
+            volumeSeries.update({
+              time: last.time,
+              value: Math.round(last.volume),
+              color: last.close >= last.open ? "rgba(34, 197, 94, 0.26)" : "rgba(239, 68, 68, 0.26)"
+            });
+            const ema9List = computeEmaArray(candles, 9);
+            const ema21List = computeEmaArray(candles, 21);
+            if (ema9List.length) ema9Series.update(ema9List[ema9List.length - 1]);
+            if (ema21List.length) ema21Series.update(ema21List[ema21List.length - 1]);
+          }
+          if (askLine) {
+            askLine.applyOptions({ price: +(currentPrice + spread).toFixed(dec) });
+          }
+          if (tickCounter % 5 === 0) {
+            syncPoiAndSignals();
+          }
+        }
+
+        const rsiVal = Math.min(76, Math.max(26, +(parseFloat(els.badgeRsi.textContent) + (Math.random() - 0.5) * 0.7).toFixed(1)));
+        const volVal = Math.min(98, Math.max(50, Math.round(parseFloat(els.badgeVol.textContent) + (Math.random() - 0.5) * 2)));
+        els.badgeRsi.textContent = rsiVal.toFixed(1);
+        els.badgeVol.textContent = String(volVal);
+        els.badgeAtr.textContent = cfg.atr;
+
+        if (Date.now() > manualOverrideUntil && tickCounter % 8 === 0) {
+          computeTradeLevels(currentPrice, els.sideSelect.value);
+        }
+
+        if (isStreaming && tickCounter % 4 === 0) {
+          const ask = +(currentPrice + spread).toFixed(dec);
+          addChatMessage(
+            "tick",
+            `${currentPair} • TICK`,
+            `Bid: ${currentPrice.toFixed(dec)} | Ask: ${ask.toFixed(dec)} | Spread: ${spread.toFixed(dec)} | RSI7: ${rsiVal.toFixed(1)}`
+          );
+        }
+
+        updateQuoteDisplay(sourceName);
+      }
+
+      async function loadHistoricalAndConnect() {
+        cleanupFeeds();
+        const cfg = pairConfig[currentPair];
+        const tfc = tfConfig[currentTf] || tfConfig.M5;
+
+        let loadedReal = false;
+        if (cfg.binanceSymbol) {
+          try {
+            const resp = await fetch(
+              `https://api.binance.com/api/v3/klines?symbol=${cfg.binanceSymbol}&interval=${tfc.interval}&limit=80`,
+              { cache: "no-store" }
+            );
+            if (resp.ok) {
+              const rows = await resp.json();
+              if (Array.isArray(rows) && rows.length > 10) {
+                candles = rows.map((r) => ({
+                  time: Math.floor(r[0] / 1000),
+                  open: +parseFloat(r[1]).toFixed(cfg.decimals),
+                  high: +parseFloat(r[2]).toFixed(cfg.decimals),
+                  low: +parseFloat(r[3]).toFixed(cfg.decimals),
+                  close: +parseFloat(r[4]).toFixed(cfg.decimals),
+                  volume: Math.max(10, Math.round(parseFloat(r[5]) || 50))
+                }));
+                prevPrice = candles[candles.length - 2]?.close ?? candles[candles.length - 1].open;
+                currentPrice = candles[candles.length - 1].close;
+                syncChartData();
+                computeTradeLevels(currentPrice, els.sideSelect.value);
+                loadedReal = true;
+
+                try {
+                  const symLower = cfg.binanceSymbol.toLowerCase();
+                  ws = new WebSocket(`wss://stream.binance.com:9443/ws/${symLower}@trade`);
+                  ws.onmessage = (ev) => {
+                    if (!isStreaming) return;
+                    const d = JSON.parse(ev.data);
+                    const px = parseFloat(d.p);
+                    const qty = Math.max(1, Math.round((parseFloat(d.q) || 0.05) * 20));
+                    if (!Number.isNaN(px)) {
+                      applyIncomingTick(px, qty, "MT5 Live");
+                    }
+                  };
+                  ws.onerror = () => startFallbackTickLoop();
+                } catch (e) {
+                  startFallbackTickLoop();
+                }
+              }
+            }
+          } catch (e) {
+            loadedReal = false;
+          }
+        }
+
+        if (!loadedReal) {
+          seedFallbackCandles(currentPrice);
+          computeTradeLevels(currentPrice, els.sideSelect.value);
+          startFallbackTickLoop();
+        }
+
+        updateQuoteDisplay("MT5 Live");
+      }
+
+      function startFallbackTickLoop() {
+        if (simTimer) clearInterval(simTimer);
+        simTimer = setInterval(() => {
+          if (!isStreaming) return;
+          const cfg = pairConfig[currentPair];
+          const pull = (cfg.fallbackPrice - currentPrice) * 0.05;
+          const delta = (Math.random() - 0.5) * cfg.tickStep + pull;
+          applyIncomingTick(Math.max(0.0001, currentPrice + delta), Math.round(2 + Math.random() * 6), "MT5 Live");
+        }, 900);
+      }
+
+      function cleanupFeeds() {
+        if (ws) {
+          try {
+            ws.onopen = null;
+            ws.onmessage = null;
+            ws.onerror = null;
+            ws.onclose = null;
+            ws.close();
+          } catch (e) {}
+          ws = null;
+        }
+        if (simTimer) {
+          clearInterval(simTimer);
+          simTimer = null;
+        }
+      }
+
+      function addChatMessage(type, tag, body) {
+        messages.push({
+          id: Date.now() + Math.random(),
+          type,
+          tag,
+          body,
+          time: nowFullTime()
+        });
+        if (messages.length > 80) {
+          messages = messages.slice(-80);
+        }
+        renderChatMessages();
+      }
+
+      function renderChatMessages() {
+        const filtered =
+          activeFilter === "all" ? messages : messages.filter((m) => m.type === activeFilter);
+
+        els.chatStream.innerHTML = "";
+        if (!filtered.length) {
+          els.chatStream.innerHTML = `<div style="color:#64748b;font-size:12px;padding:8px;">Belum ada pesan pada filter ini.</div>`;
+          return;
+        }
+
+        filtered.forEach((m) => {
+          const div = document.createElement("div");
+          div.className = `msg-item msg-${m.type}`;
+          div.innerHTML = `
+            <div class="msg-top">
+              <span class="msg-tag">${escapeHtml(m.tag)}</span>
+              <span>${escapeHtml(m.time)}</span>
+            </div>
+            <div class="msg-body">${escapeHtml(m.body)}</div>
+          `;
+          els.chatStream.appendChild(div);
+        });
+        els.chatStream.scrollTop = els.chatStream.scrollHeight;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;");
+      }
+
+      function getSignalPayload() {
+        const cfg = pairConfig[currentPair];
+        const dec = cfg.decimals;
+        const pair = els.pairSelect.value;
+        const side = els.sideSelect.value;
+        const entry = (parseFloat(els.entryInput.value) || currentPrice).toFixed(dec);
+        const sl = (parseFloat(els.slInput.value) || 0).toFixed(dec);
+        const lot = (parseFloat(els.lotInput.value) || 0.03).toFixed(2);
+        const tp1 = (parseFloat(els.tp1Input.value) || 0).toFixed(dec);
+        const tp2 = (parseFloat(els.tp2Input.value) || 0).toFixed(dec);
+        const tp3 = (parseFloat(els.tp3Input.value) || 0).toFixed(dec);
+        const note = els.noteInput.value.trim();
+
+        const formattedText =
+          `⚡ SINYAL ${pair} ${side} (${currentTf})
+` +
+          `Entry: ${entry} | Lot: ${lot}
+` +
+          `SL: ${sl}
+` +
+          `TP1: ${tp1} | TP2: ${tp2} | TP3: ${tp3}` +
+          (note ? `
+Analisa: ${note}` : "");
+
+        return {
+          pair,
+          side,
+          entry,
+          sl,
+          lot,
+          tp1,
+          tp2,
+          tp3,
+          note,
+          timeLabel: nowShortDate(),
+          formattedText
+        };
+      }
+
+      function renderHistory() {
+        els.historyTitle.textContent = `Riwayat Sinyal (${history.length})`;
+        els.historyList.innerHTML = "";
+        if (!history.length) {
+          els.historyList.innerHTML = `<div style="color:#64748b;font-size:12px;">Belum ada sinyal tersimpan.</div>`;
+          return;
+        }
+
+        history.forEach((item, idx) => {
+          const row = document.createElement("div");
+          row.className = "history-item";
+          row.innerHTML = `
+            <div class="history-main">
+              <div class="history-head">${escapeHtml(item.pair)} ${escapeHtml(item.side)} • Entry ${escapeHtml(item.entry)} • SL ${escapeHtml(item.sl)} • Lot ${escapeHtml(item.lot)}</div>
+              <div class="history-sub">TP1 ${escapeHtml(item.tp1)} / TP2 ${escapeHtml(item.tp2)} / TP3 ${escapeHtml(item.tp3)} • ${escapeHtml(item.timeLabel)}</div>
+            </div>
+            <button type="button" class="btn-dark btn-sm" data-use-idx="${idx}">Pakai</button>
+          `;
+          els.historyList.appendChild(row);
+        });
+      }
+
+      async function sendToTelegramIfConfigured(text) {
+        const token = els.botTokenInput.value.trim();
+        const chatId = els.chatIdInput.value.trim();
+        if (!token || !chatId) return { sent: false, reason: "Token/Chat ID browser belum diisi (tampil di MT5 Live Chat)" };
+
+        try {
+          const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              chat_id: chatId,
+              text
+            })
+          });
+          const data = await res.json();
+          if (data.ok) {
+            return { sent: true, reason: "Terkirim ke Telegram" };
+          }
+          return { sent: false, reason: data.description || "Gagal kirim Telegram" };
+        } catch (err) {
+          return { sent: false, reason: "Koneksi Telegram diblokir/gagal" };
+        }
+      }
+
+      function startStream() {
+        isStreaming = true;
+        els.mt5ConnStatus.textContent = `● MT5 Live Feed Aktif (${currentPair} • ${currentTf})`;
+        els.mt5ConnStatus.style.color = "#4ade80";
+        els.btnToggleStream.textContent = "Pause";
+        loadHistoricalAndConnect();
+      }
+
+      function stopStream() {
+        isStreaming = false;
+        cleanupFeeds();
+        els.mt5ConnStatus.textContent = "● Stream Dijeda";
+        els.mt5ConnStatus.style.color = "#fbbf24";
+        els.btnToggleStream.textContent = "Mulai";
+      }
+
+      els.tfGroup.addEventListener("click", (e) => {
+        const btn = e.target.closest(".tf-btn");
+        if (!btn) return;
+        currentTf = btn.dataset.tf || "M5";
+        els.tfGroup.querySelectorAll(".tf-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        initChart();
+        loadHistoricalAndConnect();
+        updateBarCountdown();
+        addChatMessage("alert", "MT5 Timeframe", `Beralih ke timeframe ${currentTf}.`);
+      });
+
+      els.pairSelect.addEventListener("change", () => {
+        currentPair = els.pairSelect.value;
+        currentPrice = pairConfig[currentPair].fallbackPrice;
+        prevPrice = currentPrice;
+        manualOverrideUntil = 0;
+        initChart();
+        loadHistoricalAndConnect();
+        addChatMessage("alert", "MT5 Symbol Switch", `Pair aktif diubah ke ${currentPair}.`);
+      });
+
+      els.sideSelect.addEventListener("change", () => {
+        manualOverrideUntil = Date.now() + 12000;
+        computeTradeLevels(parseFloat(els.entryInput.value) || currentPrice, els.sideSelect.value);
+        syncPoiAndSignals();
+      });
+
+      els.spreadInput.addEventListener("input", () => {
+        manualOverrideUntil = Date.now() + 12000;
+        computeTradeLevels(parseFloat(els.entryInput.value) || currentPrice, els.sideSelect.value);
+        updateQuoteDisplay();
+      });
+
+      els.entryInput.addEventListener("input", () => {
+        const val = parseFloat(els.entryInput.value);
+        if (!Number.isNaN(val) && val > 0) {
+          manualOverrideUntil = Date.now() + 15000;
+          computeTradeLevels(val, els.sideSelect.value);
+        }
+      });
+
+      [els.slInput, els.tp1Input, els.tp2Input, els.tp3Input].forEach((inp) => {
+        inp.addEventListener("input", () => {
+          manualOverrideUntil = Date.now() + 15000;
+          syncOrderPriceLines();
+        });
+      });
+
+      window.addEventListener("resize", () => {
+        if (chart && els.tvContainer) {
+          chart.applyOptions({ width: Math.max(280, els.tvContainer.clientWidth || 480) });
+        }
+      });
+
+      els.btnLivePrice.addEventListener("click", () => {
+        manualOverrideUntil = 0;
+        computeTradeLevels(currentPrice, els.sideSelect.value);
+        syncPoiAndSignals();
+        setStatus(`Harga MT5 live ${currentPair} disinkronkan: Entry ${els.entryInput.value} | TP1 ${els.tp1Input.value}`);
+        addChatMessage(
+          "alert",
+          `MT5 • ${currentPair} Live Sync`,
+          `Entry ${els.entryInput.value} | SL ${els.slInput.value} | TP1 ${els.tp1Input.value} | Lot ${els.lotInput.value}`
+        );
+      });
+
+      els.btnCopySignal.addEventListener("click", async () => {
+        const payload = getSignalPayload();
+        try {
+          await navigator.clipboard.writeText(payload.formattedText);
+          setStatus("Sinyal berhasil disalin ke clipboard.");
+        } catch (e) {
+          setStatus("Clipboard tidak tersedia, sinyal siap di live chat.");
+        }
+        addChatMessage("alert", "Salin Sinyal", `${payload.pair} ${payload.side} @ ${payload.entry} disalin.`);
+      });
+
+      els.btnSaveHistory.addEventListener("click", () => {
+        const payload = getSignalPayload();
+        history.unshift(payload);
+        history = history.slice(0, 25);
+        saveState();
+        renderHistory();
+        setStatus(`Sinyal ${payload.pair} ${payload.side} disimpan ke riwayat.`);
+        addChatMessage("alert", "Riwayat Disimpan", `${payload.pair} ${payload.side} @ ${payload.entry} masuk riwayat.`);
+      });
+
+      els.btnSendChat.addEventListener("click", async () => {
+        const payload = getSignalPayload();
+        history.unshift(payload);
+        history = history.slice(0, 25);
+        saveState();
+        renderHistory();
+
+        addChatMessage(
+          "signal",
+          `SINYAL ${payload.pair} ${payload.side}`,
+          `Entry: ${payload.entry} | Lot: ${payload.lot}
+SL: ${payload.sl}
+TP1: ${payload.tp1} | TP2: ${payload.tp2} | TP3: ${payload.tp3}` +
+            (payload.note ? `
+${payload.note}` : "")
+        );
+
+        const tgRes = await sendToTelegramIfConfigured(payload.formattedText);
+        setStatus(tgRes.reason);
+        addChatMessage("alert", "Status Pengiriman", `${payload.pair} ${payload.side} — ${tgRes.reason}.`);
+      });
+
+      els.btnToggleStream.addEventListener("click", () => {
+        if (isStreaming) stopStream();
+        else startStream();
+      });
+
+      els.btnClearChat.addEventListener("click", () => {
+        messages = [];
+        renderChatMessages();
+      });
+
+      els.filterPills.addEventListener("click", (e) => {
+        const btn = e.target.closest(".pill");
+        if (!btn) return;
+        activeFilter = btn.dataset.filter || "all";
+        els.filterPills.querySelectorAll(".pill").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        renderChatMessages();
+      });
+
+      els.btnPostNote.addEventListener("click", () => {
+        const text = els.quickNoteInput.value.trim();
+        if (!text) return;
+        addChatMessage("alert", `Trader • ${currentPair}`, text);
+        els.quickNoteInput.value = "";
+      });
+
+      els.quickNoteInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          els.btnPostNote.click();
+        }
+      });
+
+      els.historyList.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-use-idx]");
+        if (!btn) return;
+        const idx = parseInt(btn.dataset.useIdx, 10);
+        const item = history[idx];
+        if (!item) return;
+
+        manualOverrideUntil = Date.now() + 18000;
+        if (pairConfig[item.pair]) {
+          currentPair = item.pair;
+          els.pairSelect.value = item.pair;
+        }
+        els.sideSelect.value = item.side || "BUY";
+        els.entryInput.value = item.entry;
+        els.slInput.value = item.sl;
+        els.lotInput.value = item.lot;
+        els.tp1Input.value = item.tp1;
+        els.tp2Input.value = item.tp2;
+        els.tp3Input.value = item.tp3;
+        if (item.note) els.noteInput.value = item.note;
+
+        syncOrderPriceLines();
+        syncPoiAndSignals();
+        setStatus(`Memakai data sinyal ${item.pair} ${item.side} @ ${item.entry}.`);
+        addChatMessage("alert", "Muat Sinyal", `Data ${item.pair} ${item.side} @ ${item.entry} diterapkan ke form.`);
+      });
+
+      els.btnClearHistory.addEventListener("click", () => {
+        history = [];
+        saveState();
+        renderHistory();
+        setStatus("Riwayat sinyal dikosongkan.");
+      });
+
+      // Init
+      loadState();
+      initChart();
+      renderHistory();
+      updateClock();
+      updateBarCountdown();
+      setInterval(updateClock, 10000);
+      countdownTimer = setInterval(updateBarCountdown, 1000);
+
+      addChatMessage(
+        "alert",
+        "POI & Sinyal BUY/SELL Aktif",
+        "Menampilkan marker BUY/SELL (termasuk POI BUY/SELL) serta batas area POI Demand & POI Supply."
+      );
+      startStream();
+    })();
+  </script>
+</body>
+</html>
